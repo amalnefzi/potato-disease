@@ -3,18 +3,18 @@ import { makeStyles, withStyles } from "@material-ui/core/styles";
 import AppBar from "@material-ui/core/AppBar";
 import Toolbar from "@material-ui/core/Toolbar";
 import Typography from "@material-ui/core/Typography";
-import Avatar from "@material-ui/core/Avatar";
 import Container from "@material-ui/core/Container";
 import React from "react";
 import Card from "@material-ui/core/Card";
 import CardContent from "@material-ui/core/CardContent";
 import { Paper, CardActionArea, CardMedia, Grid, TableContainer, Table, TableBody, TableHead, TableRow, TableCell, Button, CircularProgress } from "@material-ui/core";
-import cblogo from "./cblogo.PNG";
+// Avatar and cblogo removed because the logo file may be absent and
+// importing it causes build/runtime errors when the file is deleted.
 import image from "./bg.png";
 import { DropzoneArea } from 'material-ui-dropzone';
 import { common } from '@material-ui/core/colors';
 import Clear from '@material-ui/icons/Clear';
-
+import axios from "axios";
 
 
 
@@ -27,7 +27,8 @@ const ColorButton = withStyles((theme) => ({
     },
   },
 }))(Button);
-const axios = require("axios").default;
+
+
 
 const useStyles = makeStyles((theme) => ({
   grow: {
@@ -152,21 +153,35 @@ export const ImageUpload = () => {
   const [isLoading, setIsloading] = useState(false);
   let confidence = 0;
 
-  const sendFile = async () => {
-    if (image) {
-      let formData = new FormData();
-      formData.append("file", selectedFile);
-      let res = await axios({
-        method: "post",
-        url: process.env.REACT_APP_API_URL,
-        data: formData,
-      });
-      if (res.status === 200) {
-        setData(res.data);
+const sendFile = async () => {
+  if (!selectedFile) return; // Vérifie qu’un fichier est sélectionné
+
+  setIsloading(true); // Commence le loading
+  try {
+    let formData = new FormData();
+    formData.append("file", selectedFile);
+
+    const res = await axios.post(
+      process.env.REACT_APP_API_URL,
+      formData,
+      {
+        headers: {
+          "Content-Type": "multipart/form-data", // Indispensable pour FastAPI
+        },
       }
-      setIsloading(false);
+    );
+
+    if (res.status === 200) {
+      setData(res.data); // Met à jour le state avec la réponse
     }
+  } catch (error) {
+    console.error("Erreur Axios:", error);
+    alert("Erreur de connexion à l'API. Vérifiez que FastAPI est lancé sur le port 8000.");
+  } finally {
+    setIsloading(false); // Stop le loading
   }
+};
+
 
   const clearData = () => {
     setData(null);
@@ -213,10 +228,10 @@ export const ImageUpload = () => {
       <AppBar position="static" className={classes.appbar}>
         <Toolbar>
           <Typography className={classes.title} variant="h6" noWrap>
-            CodeBasics: Potato Disease Classification
+             Potato Disease Classification
           </Typography>
           <div className={classes.grow} />
-          <Avatar src={cblogo}></Avatar>
+          {/* <Avatar src={cblogo}></Avatar> */}
         </Toolbar>
       </AppBar>
       <Container maxWidth={false} className={classes.mainContainer} disableGutters={true}>
@@ -224,7 +239,7 @@ export const ImageUpload = () => {
           className={classes.gridContainer}
           container
           direction="row"
-          justifyContent="center"
+          justify="center"
           alignItems="center"
           spacing={2}
         >
